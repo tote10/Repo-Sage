@@ -73,7 +73,7 @@ answers are actually right.
 
 v1 is **great at Python repos of reasonable size** — hundreds of files, the kind of project people
 actually need help with. Answers are *often* correct and *always* cite their source, so you're
-never trusting it blindly. More languages and giant repos can come later on the same foundation.
+never trusting them blindly. More languages and giant repos can come later on the same foundation.
 
 ---
 
@@ -82,6 +82,6 @@ never trusting it blindly. More languages and giant repos can come later on the 
 🚧 **Actively building.** repo-sage is being built end-to-end over 12 weeks, learning each piece
 of the stack by hitting the wall it solves. Curious about the plan, or want to follow along?
 
-- **The plan:** [`ROADMAP.md`](./ROADMAP.md)
-- **The plain-English deep dive:** [`UNDERSTAND-THE-PROJECT.md`](./UNDERSTAND-THE-PROJECT.md)
-- **Where I am right now:** [`tracker.md`](./tracker.md)
+- **Project guide:** [PROJECT-GUIDE.md](./PROJECT-GUIDE.md)
+- **Progress tracker:** [14-day-tracker.md](./14-day-tracker.md)
+- **Current action plan:** [week-04-action-plan.md](./week-04-action-plan.md)
