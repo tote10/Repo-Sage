@@ -71,7 +71,10 @@ def parse_structured_response(raw_text: str, fallback_citations: Optional[List[s
         if isinstance(data, dict):
             # Normalize sources if needed
             normalized_sources: List[Dict[str, Any]] = []
-            for s in data.get("sources", []):
+            raw_sources = data.get("sources", [])
+            if not isinstance(raw_sources, list):
+                raw_sources = []
+            for s in raw_sources:
                 if isinstance(s, dict):
                     normalized_sources.append(s)
                 elif isinstance(s, str):
