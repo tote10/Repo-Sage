@@ -1,7 +1,7 @@
 from typing import List, Tuple, Dict, Any, Optional, Union
 from pathlib import Path
 from rag.search import get_repo_index
-from rag.bm25 import BM25Index
+from rag.bm25 import BM25Index, tokenize
 
 def reciprocal_rank_fusion(
     ranked_lists: List[List[Tuple[float, Dict[str, Any]]]],
@@ -31,7 +31,7 @@ def rerank_candidates(
         return []
 
     # Score by exact query term density + symbol prominence in chunk
-    query_terms = set(query.lower().split())
+    query_terms = set(tokenize(query))
     reranked = []
     for rrf_score, chunk in candidates:
         text_lower = chunk["text"].lower()
