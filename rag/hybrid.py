@@ -34,13 +34,14 @@ def rerank_candidates(
     query_terms = set(tokenize(query))
     reranked = []
     for rrf_score, chunk in candidates:
-        text_lower = chunk["text"].lower()
-        name_lower = chunk.get("name", "").lower()
+        chunk_terms = set(tokenize(chunk["text"]))
+        name_terms = set(tokenize(chunk.get("name", "")))
 
-        # Bonus if symbol matches name
-        name_bonus = 2.0 if any(term in name_lower for term in query_terms) else 0.0
-        # Term presence ratio
-        matched_terms = sum(1 for t in query_terms if t in text_lower)
+        # Match complete tokens, not arbitrary substrings (for example, "id"
+        # should not match "valid"). tokenize() also preserves snake_case names
+        # while exposing their individual components.
+        name_bonus = 2.0 if query_terms & name_terms else 0.0
+        matched_terms = len(query_terms & chunk_terms)
         coverage = matched_terms / len(query_terms) if query_terms else 0.0
 
         boosted_score = rrf_score * (1.0 + coverage + name_bonus)
