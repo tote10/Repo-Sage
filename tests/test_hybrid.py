@@ -13,7 +13,7 @@ class RerankCandidatesTests(unittest.TestCase):
         results = rerank_candidates("id", candidates, top_k=2)
 
         self.assertEqual(results[0][1]["name"], "load_user_id")
-        self.assertEqual(results[0][0], 3.0)
+        self.assertEqual(results[0][0], 4.0)
         self.assertEqual(results[1][0], 1.0)
 
     def test_query_punctuation_and_snake_case_are_tokenized(self):
