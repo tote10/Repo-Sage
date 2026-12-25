@@ -158,7 +158,8 @@ def grep(
     else:
         repo_path = Path(repo_path)
 
-    base_dir = repo_path
+    repo_root = Path(repo_path).resolve()
+    base_dir = repo_root
     if path:
         try:
             base_dir = sandbox_path(path, repo_path)
@@ -202,12 +203,18 @@ def grep(
             break
 
         try:
-            try:
-                rel_path = file_path.relative_to(repo_path)
-            except ValueError:
-                rel_path = file_path
+            # A file symlink inside the repository can still point outside it.
+            # Resolve each candidate before opening it and enforce the same
+            # repository boundary used by read_file().
+            resolved_file = file_path.resolve()
+            if resolved_file != repo_root and repo_root not in resolved_file.parents:
+                logger.debug("grep skipping file outside repository: %s", file_path)
+                continue
+            if not resolved_file.is_file():
+                continue
 
-            with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+            rel_path = file_path.relative_to(repo_root)
+            with open(resolved_file, "r", encoding="utf-8", errors="replace") as f:
                 for line_num, line in enumerate(f, start=1):
                     if regex.search(line):
                         clean_line = line.strip()
