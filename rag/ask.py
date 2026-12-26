@@ -107,6 +107,37 @@ def parse_structured_response(raw_text: str, fallback_citations: Optional[List[s
         confidence=0.8 if sources else 0.2
     )
 
+def validate_source_citations(sources: List[SourceCitation], retrieved_chunks: List[Dict[str, Any]]) -> List[SourceCitation]:
+    """Keep only model citations that point inside code actually supplied to the model."""
+    allowed: Dict[str, List[tuple[int, int]]] = {}
+    for chunk in retrieved_chunks:
+        file_path = chunk.get("file")
+        start = chunk.get("start_line")
+        end = chunk.get("end_line")
+        if isinstance(file_path, str) and isinstance(start, int) and isinstance(end, int) and start > 0 and end >= start:
+            allowed.setdefault(file_path, []).append((start, end))
+
+    validated: List[SourceCitation] = []
+    for source in sources:
+        ranges = allowed.get(source.file, [])
+        if not ranges:
+            continue
+        if source.lines is None and source.line is None:
+            validated.append(source)
+            continue
+        citation_range = str(source.line) if source.line is not None else source.lines or ""
+        match = re.fullmatch(r"(\d+)(?:-(\d+))?", citation_range)
+        if not match:
+            continue
+        start = int(match.group(1))
+        end = int(match.group(2) or start)
+        if start < 1 or end < start:
+            continue
+        if any(start >= chunk_start and end <= chunk_end for chunk_start, chunk_end in ranges):
+            validated.append(source)
+    return validated
+
+
 def ask(question: str, k: int = 5, repo_path: Optional[str] = None) -> Dict[str, Any]:
     # Default to hybrid search (Vector + BM25 + Rerank)
     results = hybrid_search(question, k=k, repo_path=repo_path)
@@ -179,6 +210,12 @@ def ask(question: str, k: int = 5, repo_path: Optional[str] = None) -> Dict[str,
                 sources=[],
                 confidence=0.0
             )
+
+    # LLM citations are untrusted: only expose paths and line ranges present in retrieved context.
+    if api_key:
+        structured_res.sources = validate_source_citations(structured_res.sources, chunk_citations)
+        if not structured_res.sources:
+            structured_res.sources = [_parse_source_citation_str(c) for c in default_citations]
 
     # Legacy formatted citations string list for backwards compatibility
     legacy_citations = []

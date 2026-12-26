@@ -22,5 +22,33 @@ class StructuredResponseParsingTests(unittest.TestCase):
         self.assertEqual(result.sources, [])
 
 
+
+    def test_rejects_sources_outside_retrieved_context(self):
+        from rag.ask import SourceCitation, validate_source_citations
+
+        chunks = [{"file": "app/auth.py", "start_line": 10, "end_line": 20}]
+        sources = [
+            SourceCitation(file="app/auth.py", lines="12-15"),
+            SourceCitation(file="secrets.txt", lines="1-2"),
+            SourceCitation(file="app/auth.py", lines="21-22"),
+        ]
+
+        self.assertEqual(
+            validate_source_citations(sources, chunks),
+            [SourceCitation(file="app/auth.py", lines="12-15")],
+        )
+
+    def test_rejects_malformed_and_reversed_citation_ranges(self):
+        from rag.ask import SourceCitation, validate_source_citations
+
+        chunks = [{"file": "app/auth.py", "start_line": 1, "end_line": 30}]
+        sources = [
+            SourceCitation(file="app/auth.py", lines="abc"),
+            SourceCitation(file="app/auth.py", lines="20-10"),
+        ]
+
+        self.assertEqual(validate_source_citations(sources, chunks), [])
+
+
 if __name__ == "__main__":
     unittest.main()
