@@ -8,6 +8,29 @@ from app.api.routes import IndexRequest, reindex_codebase
 
 
 class ReindexRouteTests(unittest.TestCase):
+    def test_ask_rejects_missing_repository_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            missing = str(Path(directory) / "missing")
+            from fastapi import HTTPException
+            from app.api.routes import AskRequest, ask_question
+
+            with self.assertRaises(HTTPException) as raised:
+                ask_question(AskRequest(question="Where is auth handled?", repo_path=missing))
+
+        self.assertEqual(raised.exception.status_code, 400)
+
+    def test_ask_rejects_file_as_repository_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            file_path = Path(directory) / "not-a-repository"
+            file_path.write_text("not a directory", encoding="utf-8")
+            from fastapi import HTTPException
+            from app.api.routes import AskRequest, ask_question
+
+            with self.assertRaises(HTTPException) as raised:
+                ask_question(AskRequest(question="Where is auth handled?", repo_path=str(file_path)))
+
+        self.assertEqual(raised.exception.status_code, 400)
+
     def test_reuses_cached_index_when_force_refresh_is_disabled(self):
         with tempfile.TemporaryDirectory() as directory:
             with patch("app.api.routes.clear_index") as clear_index, patch(

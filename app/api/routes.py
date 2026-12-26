@@ -72,7 +72,10 @@ def reindex_codebase(payload: Optional[IndexRequest] = None):
 def ask_question(payload: AskRequest):
     k = payload.k if payload.k is not None else settings.DEFAULT_TOP_K
     repo_path = payload.repo_path if payload.repo_path else str(settings.REPO_PATH)
-    result = ask(payload.question, k=k, repo_path=repo_path)
+    target = Path(repo_path)
+    if not target.exists() or not target.is_dir():
+        raise HTTPException(status_code=400, detail=f"Invalid repository directory: {repo_path}")
+    result = ask(payload.question, k=k, repo_path=str(target.resolve()))
     return AskResponse(
         question=result["question"],
         answer=result["answer"],
