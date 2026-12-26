@@ -31,6 +31,42 @@ class ReindexRouteTests(unittest.TestCase):
 
         self.assertEqual(raised.exception.status_code, 400)
 
+    def test_ask_returns_structured_sources_and_uses_resolved_repository_path(self):
+        from app.api.routes import AskRequest, ask_question
+        from app.core.config import settings
+
+        with tempfile.TemporaryDirectory() as directory:
+            expected = {
+                "question": "Where is authentication handled?",
+                "answer": "Authentication is handled in auth.py.",
+                "citations": ["auth.py:4-12"],
+                "sources": [{"file": "auth.py", "line": 4, "lines": "4-12"}],
+                "confidence": 0.85,
+                "chunks": [{
+                    "file": "auth.py",
+                    "start_line": 4,
+                    "end_line": 12,
+                    "score": 0.91,
+                    "citation": "auth.py:4-12",
+                    "name": "authenticate",
+                    "type": "function",
+                }],
+            }
+            with patch("app.api.routes.ask", return_value=expected) as ask:
+                result = ask_question(
+                    AskRequest(question="Where is authentication handled?", repo_path=directory)
+                )
+
+        ask.assert_called_once_with(
+            "Where is authentication handled?",
+            k=settings.DEFAULT_TOP_K,
+            repo_path=str(Path(directory).resolve()),
+        )
+        self.assertEqual(result.answer, expected["answer"])
+        self.assertEqual(result.sources[0].file, "auth.py")
+        self.assertEqual(result.chunks[0].name, "authenticate")
+        self.assertEqual(result.confidence, 0.85)
+
     def test_reuses_cached_index_when_force_refresh_is_disabled(self):
         with tempfile.TemporaryDirectory() as directory:
             with patch("app.api.routes.clear_index") as clear_index, patch(
