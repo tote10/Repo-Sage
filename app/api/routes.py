@@ -55,11 +55,12 @@ def reindex_codebase(payload: Optional[IndexRequest] = None):
     if not target.exists() or not target.is_dir():
         raise HTTPException(status_code=400, detail=f"Invalid repository directory: {target_path}")
 
-    # 1. Clear existing index to ensure idempotency
-    clear_index(str(target))
+    force_refresh = payload.force_refresh if payload is not None else True
+    if force_refresh:
+        clear_index(str(target))
 
-    # 2. Extract new chunks and rebuild index
-    index = get_repo_index(str(target), force_refresh=True)
+    # Build the index when missing, or reuse the cached index when refresh is disabled.
+    index = get_repo_index(str(target), force_refresh=force_refresh)
 
     return IndexResponse(
         repo_path=str(target.resolve()),
