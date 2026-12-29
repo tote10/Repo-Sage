@@ -87,15 +87,8 @@ def read_file(
     end_line: Optional[int] = None,
     max_lines: int = 500
 ) -> str:
-    """
-    Reads contents of a file inside repo_path with line numbers.
-    Safely sandboxes path within the repository root.
-    """
-    if repo_path is None:
-        repo_path = Path.cwd()
-    else:
-        repo_path = Path(repo_path)
-
+    """Read a bounded line range without retaining the whole file in memory."""
+    repo_path = Path(repo_path) if repo_path is not None else Path.cwd()
     try:
         resolved = sandbox_path(path, repo_path)
     except PermissionError as e:
@@ -103,44 +96,39 @@ def read_file(
         return f"Error: {e}"
 
     if not resolved.exists():
-        logger.warning("read_file failed: File not found: %s", path)
         return f"Error: File not found: '{path}'."
-
     if not resolved.is_file():
-        logger.warning("read_file failed: Not a regular file: %s", path)
         return f"Error: Path is not a file: '{path}'."
+    if max_lines < 1:
+        return "Error: max_lines must be at least 1."
 
+    first = max(1, start_line) if start_line is not None else 1
+    last = max(first, end_line) if end_line is not None else None
+    selected: List[str] = []
+    total_lines = 0
+    truncated = False
     try:
-        with open(resolved, "r", encoding="utf-8", errors="replace") as f:
-            lines = f.readlines()
+        with resolved.open("r", encoding="utf-8", errors="replace") as stream:
+            for line_num, line in enumerate(stream, start=1):
+                total_lines = line_num
+                if line_num < first:
+                    continue
+                if last is not None and line_num > last:
+                    break
+                if len(selected) == max_lines:
+                    truncated = True
+                    break
+                selected.append(f"{line_num}: {line.rstrip()}")
     except Exception as e:
         logger.error("read_file failed reading %s: %s", path, e)
         return f"Error reading file '{path}': {e}"
 
-    total_lines = len(lines)
-    s_line = max(1, start_line) if start_line is not None else 1
-    e_line = min(total_lines, end_line) if end_line is not None else total_lines
-
-    if s_line > total_lines:
-        return f"File '{path}' has {total_lines} lines. Requested start_line {s_line} is out of range."
-
-    if e_line < s_line:
-        e_line = s_line
-
-    if (e_line - s_line + 1) > max_lines:
-        e_line = s_line + max_lines - 1
-        truncated_note = f"\n[Output truncated at {max_lines} lines]"
-    else:
-        truncated_note = ""
-
-    formatted_lines = [
-        f"{idx}: {lines[idx - 1].rstrip()}"
-        for idx in range(s_line, e_line + 1)
-    ]
-    content = "\n".join(formatted_lines) + truncated_note
+    if not selected and first > total_lines:
+        return f"File '{path}' has {total_lines} lines. Requested start_line {first} is out of range."
+    content = "\n".join(selected)
+    if truncated:
+        content += f"\n[Output truncated at {max_lines} lines]"
     return content
-
-
 def grep(
     pattern: str,
     path: Optional[str] = None,

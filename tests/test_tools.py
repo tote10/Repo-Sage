@@ -33,5 +33,25 @@ class GrepSandboxTests(unittest.TestCase):
             self.assertIn("No matches found", result)
 
 
+
+
+    def test_read_file_caps_output_and_preserves_line_numbers(self):
+        from rag.tools import read_file
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "large.py").write_text("".join(f"line {i}\\n" for i in range(1, 2001)), encoding="utf-8")
+            result = read_file("large.py", repo_path=root, start_line=1200, max_lines=3)
+            self.assertEqual(result, "1200: line 1200\\n1201: line 1201\\n1202: line 1202\\n[Output truncated at 3 lines]")
+
+    def test_read_file_rejects_non_positive_output_limit(self):
+        from rag.tools import read_file
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "small.py").write_text("value = 1\\n", encoding="utf-8")
+            self.assertEqual(read_file("small.py", repo_path=root, max_lines=0), "Error: max_lines must be at least 1.")
+
+
 if __name__ == "__main__":
     unittest.main()
