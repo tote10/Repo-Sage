@@ -27,5 +27,21 @@ class RerankCandidatesTests(unittest.TestCase):
         self.assertEqual(results[0][1]["name"], "verify_password")
 
 
+    def test_reranker_returns_no_results_for_non_positive_limit(self):
+        candidate = (1.0, {"text": "def run(): pass", "name": "run"})
+        self.assertEqual(rerank_candidates("run", [candidate], top_k=0), [])
+        self.assertEqual(rerank_candidates("run", [candidate], top_k=-1), [])
+
+    def test_hybrid_search_rejects_non_positive_result_and_pool_limits(self):
+        from unittest.mock import patch
+        from rag.hybrid import hybrid_search
+
+        with patch("rag.hybrid.get_repo_index") as get_index:
+            self.assertEqual(hybrid_search("run", k=0), [])
+            self.assertEqual(hybrid_search("run", k=-1), [])
+            self.assertEqual(hybrid_search("run", candidate_pool_size=0), [])
+            get_index.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

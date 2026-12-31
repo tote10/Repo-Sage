@@ -30,7 +30,7 @@ class RepoIndex:
             self.matrix = None
 
     def search(self, query: str, k: int = 5) -> List[Tuple[float, Dict[str, Any]]]:
-        if not self.chunks or self.matrix is None:
+        if k <= 0 or not self.chunks or self.matrix is None:
             return []
         query_vec = np.array(embed_text(query), dtype=float)
         q_norm = np.linalg.norm(query_vec)

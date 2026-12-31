@@ -27,7 +27,7 @@ def rerank_candidates(
     top_k: int = 5
 ) -> List[Tuple[float, Dict[str, Any]]]:
     """Lightweight cross-encoder or term-density reranking to score shortlist."""
-    if not candidates:
+    if top_k <= 0 or not candidates:
         return []
 
     # Score by exact query term density + symbol prominence in chunk
@@ -57,6 +57,9 @@ def hybrid_search(
     candidate_pool_size: int = 20
 ) -> List[Tuple[float, Dict[str, Any]]]:
     """Runs semantic vector search + BM25 keyword search, fuses them with RRF, and reranks."""
+    if k <= 0 or candidate_pool_size <= 0:
+        return []
+
     index = get_repo_index(repo_path)
     if not index.chunks:
         return []
