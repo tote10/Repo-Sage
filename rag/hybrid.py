@@ -30,16 +30,12 @@ def rerank_candidates(
     if top_k <= 0 or not candidates:
         return []
 
-    # Score by exact query term density + symbol prominence in chunk
     query_terms = set(tokenize(query))
     reranked = []
     for rrf_score, chunk in candidates:
         chunk_terms = set(tokenize(chunk["text"]))
         name_terms = set(tokenize(chunk.get("name", "")))
 
-        # Match complete tokens, not arbitrary substrings (for example, "id"
-        # should not match "valid"). tokenize() also preserves snake_case names
-        # while exposing their individual components.
         name_bonus = 2.0 if query_terms & name_terms else 0.0
         matched_terms = len(query_terms & chunk_terms)
         coverage = matched_terms / len(query_terms) if query_terms else 0.0
@@ -57,27 +53,19 @@ def hybrid_search(
     candidate_pool_size: int = 20
 ) -> List[Tuple[float, Dict[str, Any]]]:
     """Runs semantic vector search + BM25 keyword search, fuses them with RRF, and reranks."""
-    if k <= 0 or candidate_pool_size <= 0:
+    if k <= 0 or candidate_pool_size <= 0 or not query.strip():
         return []
 
     index = get_repo_index(repo_path)
     if not index.chunks:
         return []
 
-    # 1. Semantic vector search
     semantic_results = index.search(query, k=candidate_pool_size)
-
-    # 2. BM25 keyword search
     bm25 = BM25Index(index.chunks)
     bm25_results = bm25.score(query)[:candidate_pool_size]
-
-    # 3. Reciprocal Rank Fusion
     fused = reciprocal_rank_fusion([semantic_results, bm25_results], k=60)
-
-    # 4. Rerank top candidates
     shortlist = fused[:candidate_pool_size]
-    final_results = rerank_candidates(query, shortlist, top_k=k)
-    return final_results
+    return rerank_candidates(query, shortlist, top_k=k)
 
 if __name__ == "__main__":
     results = hybrid_search("verify_password", k=3)
