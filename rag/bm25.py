@@ -30,7 +30,6 @@ class BM25Index:
     def _build(self) -> None:
         total_len = 0
         for chunk in self.chunks:
-            # Index chunk text plus function/class name with higher weight
             full_text = f"{chunk.get('name', '')} {chunk.get('name', '')} {chunk['text']}"
             tokens = tokenize(full_text)
             term_counts = Counter(tokens)
@@ -55,7 +54,6 @@ class BM25Index:
             df = self.doc_freq.get(term, 0)
             if df == 0:
                 continue
-            # Standard BM25 IDF with smoothing
             idf = math.log(1.0 + (self.num_docs - df + 0.5) / (df + 0.5))
             for doc_idx, term_counts in enumerate(self.doc_terms):
                 tf = term_counts.get(term, 0)
@@ -71,6 +69,8 @@ class BM25Index:
         return ranked
 
 def keyword_search(query: str, chunks: List[Dict[str, Any]], k: int = 5) -> List[Tuple[float, Dict[str, Any]]]:
+    if k <= 0:
+        return []
     index = BM25Index(chunks)
     return index.score(query)[:k]
 

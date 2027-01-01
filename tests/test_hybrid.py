@@ -1,5 +1,6 @@
 import unittest
 
+from rag.bm25 import keyword_search
 from rag.hybrid import rerank_candidates
 
 
@@ -41,6 +42,12 @@ class RerankCandidatesTests(unittest.TestCase):
             self.assertEqual(hybrid_search("run", k=-1), [])
             self.assertEqual(hybrid_search("run", candidate_pool_size=0), [])
             get_index.assert_not_called()
+
+    def test_keyword_search_rejects_non_positive_limit(self):
+        chunks = [{"text": "def run(): pass", "name": "run"}]
+        self.assertEqual(keyword_search("run", chunks, k=0), [])
+        self.assertEqual(keyword_search("run", chunks, k=-1), [])
+        self.assertEqual(len(keyword_search("run", chunks, k=1)), 1)
 
 
 if __name__ == "__main__":
