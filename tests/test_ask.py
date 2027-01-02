@@ -4,6 +4,29 @@ from rag.ask import parse_structured_response
 
 
 class StructuredResponseParsingTests(unittest.TestCase):
+    def test_empty_retrieval_returns_without_calling_the_model(self):
+        from rag.ask import ask
+
+        with patch("rag.ask.hybrid_search", return_value=[]) as search:
+            with patch("rag.ask.os.getenv") as getenv:
+                result = ask("Where is authentication handled?")
+
+        search.assert_called_once_with(
+            "Where is authentication handled?", k=5, repo_path=None
+        )
+        getenv.assert_not_called()
+        self.assertEqual(
+            result,
+            {
+                "question": "Where is authentication handled?",
+                "answer": "I don't know.",
+                "sources": [],
+                "confidence": 0.0,
+                "citations": [],
+                "chunks": [],
+            },
+        )
+
     def test_null_sources_are_treated_as_an_empty_list(self):
         result = parse_structured_response(
             '{"answer":"The handler validates input.","sources":null,"confidence":0.7}'

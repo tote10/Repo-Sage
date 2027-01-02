@@ -152,6 +152,16 @@ def validate_source_citations(sources: List[SourceCitation], retrieved_chunks: L
 def ask(question: str, k: int = 5, repo_path: Optional[str] = None) -> Dict[str, Any]:
     # Default to hybrid search (Vector + BM25 + Rerank)
     results = hybrid_search(question, k=k, repo_path=repo_path)
+    if not results:
+        return {
+            "question": question,
+            "answer": "I don't know.",
+            "sources": [],
+            "confidence": 0.0,
+            "citations": [],
+            "chunks": [],
+        }
+
     context_parts = []
     chunk_citations = []
 
