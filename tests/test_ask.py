@@ -38,6 +38,28 @@ class StructuredResponseParsingTests(unittest.TestCase):
             [SourceCitation(file="app/auth.py", lines="12-15")],
         )
 
+    def test_accepts_citations_covered_by_adjacent_retrieved_chunks(self):
+        from rag.ask import SourceCitation, validate_source_citations
+
+        chunks = [
+            {"file": "app/auth.py", "start_line": 10, "end_line": 15},
+            {"file": "app/auth.py", "start_line": 16, "end_line": 20},
+        ]
+        sources = [SourceCitation(file="app/auth.py", lines="12-18")]
+
+        self.assertEqual(validate_source_citations(sources, chunks), sources)
+
+    def test_rejects_citations_crossing_unretrieved_line_gaps(self):
+        from rag.ask import SourceCitation, validate_source_citations
+
+        chunks = [
+            {"file": "app/auth.py", "start_line": 10, "end_line": 15},
+            {"file": "app/auth.py", "start_line": 17, "end_line": 20},
+        ]
+        sources = [SourceCitation(file="app/auth.py", lines="12-18")]
+
+        self.assertEqual(validate_source_citations(sources, chunks), [])
+
     def test_rejects_malformed_and_reversed_citation_ranges(self):
         from rag.ask import SourceCitation, validate_source_citations
 

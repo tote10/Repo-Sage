@@ -114,8 +114,19 @@ def validate_source_citations(sources: List[SourceCitation], retrieved_chunks: L
         file_path = chunk.get("file")
         start = chunk.get("start_line")
         end = chunk.get("end_line")
-        if isinstance(file_path, str) and isinstance(start, int) and isinstance(end, int) and start > 0 and end >= start:
+        if isinstance(file_path, str) and isinstance(start, int) and not isinstance(start, bool) and isinstance(end, int) and not isinstance(end, bool) and start > 0 and end >= start:
             allowed.setdefault(file_path, []).append((start, end))
+
+    # Merge overlapping or adjacent retrieved chunks. A citation may span
+    # multiple chunks only when every cited line was supplied to the model.
+    for file_path, ranges in allowed.items():
+        merged: List[tuple[int, int]] = []
+        for start, end in sorted(ranges):
+            if merged and start <= merged[-1][1] + 1:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+            else:
+                merged.append((start, end))
+        allowed[file_path] = merged
 
     validated: List[SourceCitation] = []
     for source in sources:
